@@ -1,22 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google Analytics (Rex Builds It, added Nov 12 2026) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N5N8RGXB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rex Builds It | Website Revamp for Treasure Valley Small Businesses</title>
-<meta name="description" content="Rex Builds It fixes up existing websites for small businesses in the Treasure Valley: Boise, Meridian, Nampa, Caldwell, Star and Kuna. Website Revamp, $399 for the next 4 customers. Text or email to get started.">
+<title>Rex Builds It | Websites for Treasure Valley Small Businesses</title>
+<meta name="description" content="Rex Builds It builds new websites and fixes up existing ones for small businesses in the Treasure Valley: Boise, Meridian, Nampa, Caldwell, Star and Kuna. Website revamps from $399, new websites from $599. Text or email to get started.">
 <link rel="canonical" href="https://www.rexbuildsit.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Rex Builds It">
-<meta property="og:title" content="Rex Builds It | Website Revamp for Small Businesses">
-<meta property="og:description" content="I fix up your existing website so it brings in more calls and customers. $399 for the next 4 Treasure Valley businesses.">
+<meta property="og:title" content="Rex Builds It | Websites for Small Businesses">
+<meta property="og:description" content="I build new websites and fix up existing ones so they bring in more calls and customers. Revamps from $399, new sites from $599. Treasure Valley, Idaho.">
 <meta property="og:url" content="https://www.rexbuildsit.com/">
 <meta property="og:image" content="https://www.rexbuildsit.com/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"ProfessionalService","name":"Rex Builds It","description":"Website revamps for small businesses.","url":"https://www.rexbuildsit.com/","logo":"https://www.rexbuildsit.com/images/logo.png","image":"https://www.rexbuildsit.com/share.jpg","telephone":"+1-208-550-5195","email":"RexBuildsIt@gmail.com","areaServed":[{"@type":"Place","name":"Treasure Valley, Idaho"},{"@type":"City","name":"Boise, ID"},{"@type":"City","name":"Meridian, ID"},{"@type":"City","name":"Nampa, ID"},{"@type":"City","name":"Caldwell, ID"},{"@type":"City","name":"Star, ID"},{"@type":"City","name":"Kuna, ID"}],"priceRange":"$$"}
+{"@context":"https://schema.org","@type":"ProfessionalService","name":"Rex Builds It","description":"New websites and website revamps for small businesses.","url":"https://www.rexbuildsit.com/","logo":"https://www.rexbuildsit.com/images/logo.png","image":"https://www.rexbuildsit.com/share.jpg","telephone":"+1-208-550-5195","email":"RexBuildsIt@gmail.com","areaServed":[{"@type":"Place","name":"Treasure Valley, Idaho"},{"@type":"City","name":"Boise, ID"},{"@type":"City","name":"Meridian, ID"},{"@type":"City","name":"Nampa, ID"},{"@type":"City","name":"Caldwell, ID"},{"@type":"City","name":"Star, ID"},{"@type":"City","name":"Kuna, ID"}],"priceRange":"$$"}
 </script>
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -128,6 +135,21 @@
   .price-card .price { font-family: var(--display); font-size: clamp(96px, 16vw, 140px); line-height: .9; color: var(--charcoal); margin: 6px 0 4px; }
   .price-card .was { font-weight: 600; margin: 0 0 4px; }
   .price-card .fine { margin: 0; font-size: 15px; }
+  .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+  .tier { background: var(--sage); border-radius: 6px; padding: 26px 24px; display: flex; flex-direction: column; }
+  .tier.feature { background: var(--forest); color: var(--cream); }
+  .tier h3 { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; margin: 0 0 6px; }
+  .tier .price { font-family: var(--display); font-size: 84px; line-height: .95; margin: 4px 0 8px; }
+  .tier.feature .price { color: var(--gold); }
+  .tier p { margin: 0 0 8px; }
+  .tier .fine { font-size: 15px; margin: 0; }
+  .quoteline { margin: 22px 0 0; font-weight: 600; font-size: 19px; }
+  .quoteline a { color: var(--forest); }
+  .audit { background: var(--gold); border-radius: 6px; padding: 18px 22px; margin: 28px 0 0; max-width: 560px; }
+  .audit strong { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: .5px; display: block; line-height: 1.1; }
+  .built { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 12px; }
+  .built li { background: var(--stone); border-left: 6px solid var(--forest); padding: 12px 18px; border-radius: 0 6px 6px 0; }
+  .built a { font-weight: 700; color: var(--forest); }
   .gets { list-style: none; margin: 0; padding: 0; }
   .gets li {
     padding: 11px 0 11px 34px;
@@ -222,6 +244,7 @@
     section { padding: 48px 0; }
     .offer { grid-template-columns: 1fr; }
     .steps { grid-template-columns: 1fr; }
+    .tiers { grid-template-columns: 1fr; }
     .stick { display: block; }
     .herogrid { grid-template-columns: 1fr; }
     .herologo { order: -1; max-width: 220px; justify-self: start; margin-bottom: -10px; }
@@ -244,13 +267,13 @@
         <span class="rex">Rex</span><span class="builds">Builds It</span>
       </div>
       <h1>Get more calls and customers from your website.</h1>
-      <p class="sub">I fix up your existing website so it works harder for your business. Local, reliable, affordable. Serving the Treasure Valley.</p>
+      <p class="sub">No website yet? I'll build you one. Already have one? I'll fix it up so it works harder for your business. Local, reliable, affordable. Serving the Treasure Valley.</p>
       <div class="btn-row">
         <a class="btn" href="sms:+12085505195">Text me: 208-550-5195</a>
-        <a class="btn alt" href="mailto:RexBuildsIt@gmail.com?subject=Website%20Revamp">Email me</a>
+        <a class="btn alt" href="mailto:RexBuildsIt@gmail.com?subject=Website%20Question">Email me</a>
       </div>
     </div>
-    <img class="herologo" src="images/logo.png" alt="Rex Builds It logo: websites for small businesses" width="600" height="594">
+    <img class="herologo" src="images/logo.png" alt="Rex Builds It logo: websites for small businesses" width="480" height="475">
   </div>
   <!-- mountain and tree ridge in the brand colors -->
   <svg class="ridge" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
@@ -268,24 +291,42 @@
 <main>
   <section id="offer">
     <div class="wrap">
-      <h2>Website Revamp</h2>
-      <p class="lead">Same business. A stronger online presence. I take the website you already have and make it clearer, faster, and easier for customers to contact you.</p>
-      <div class="offer" style="margin-top:28px">
-        <div class="price-card">
-          <span class="tag">Special pricing: only 4 spots left</span>
+      <h2>Simple prices</h2>
+      <p class="lead">Pick the size that fits your business. You deal with me directly, and you know the price before we start.</p>
+      <div class="tiers">
+        <div class="tier">
+          <h3>Website Revamp</h3>
           <span class="price">$399</span>
-          <p class="was">Normally $599+</p>
-          <p class="fine">For existing websites, up to 3 pages.</p>
+          <p>I fix up the website you already have.</p>
+          <p class="fine">Existing website, up to 3 pages.</p>
         </div>
-        <ul class="gets" aria-label="What is included">
-          <li>Full check of your current website</li>
-          <li>Modern, mobile-friendly design</li>
-          <li>Fixed links, buttons, and contact info</li>
-          <li>Clearer calls-to-action</li>
-          <li>Faster loading and basic on-page SEO</li>
-          <li>2 revision rounds</li>
-          <li>7 days of support after launch</li>
-        </ul>
+        <div class="tier feature">
+          <h3>New Website</h3>
+          <span class="price">$599</span>
+          <p>No website yet? I build you one from scratch.</p>
+          <p class="fine">Up to 3 pages.</p>
+        </div>
+        <div class="tier">
+          <h3>New Website Plus</h3>
+          <span class="price">$799</span>
+          <p>A bigger site for a bigger business.</p>
+          <p class="fine">Up to 5 pages, plus a photo gallery or customer reviews.</p>
+        </div>
+      </div>
+      <p class="quoteline">Bigger job, like an online store, booking, or lots of pages? <a href="sms:+12085505195">Text me for a quote.</a></p>
+      <h3 style="font-family:var(--display);font-weight:400;font-size:30px;color:var(--forest);margin:34px 0 0">Every job includes</h3>
+      <ul class="gets" aria-label="What is included">
+        <li>A full check of your site, or a plan for your new one</li>
+        <li>Modern, mobile-friendly design</li>
+        <li>Working links, buttons, and contact info</li>
+        <li>Clear calls-to-action so customers contact you</li>
+        <li>Fast loading and basic on-page SEO</li>
+        <li>2 revision rounds</li>
+        <li>7 days of support after launch</li>
+      </ul>
+      <div class="audit">
+        <strong>Free website check</strong>
+        Already have a site? Send me the address and I'll tell you the 3 things I'd fix first. No charge, no pressure.
       </div>
     </div>
   </section>
@@ -293,7 +334,7 @@
   <section class="who">
     <div class="wrap">
       <h2>Who it's for</h2>
-      <p class="lead">Small businesses in the Treasure Valley (Boise, Meridian, Nampa, Caldwell, Star and Kuna) that already have a website and want it to bring in more work.</p>
+      <p class="lead">Small businesses in the Treasure Valley (Boise, Meridian, Nampa, Caldwell, Star and Kuna) that want a website that brings in more work. Brand-new businesses with no site, and established ones with a site that's tired or broken.</p>
       <ul class="chips">
         <li>Local businesses</li>
         <li>Contractors and trades</li>
@@ -321,12 +362,23 @@
     </div>
   </section>
 
+  <section class="who">
+    <div class="wrap">
+      <h2>Sites I've built</h2>
+      <ul class="built">
+        <li><a href="https://shannad.com">shannad.com</a>: online shop for a custom sticker and craft business.</li>
+        <li><a href="https://landonlawns.netlify.app">landonlawns.netlify.app</a>: lead-capture page for a Kuna lawn care company.</li>
+        <li><a href="https://gandgcounseling.com">gandgcounseling.com</a>: website for a women's counseling practice.</li>
+      </ul>
+    </div>
+  </section>
+
   <section>
     <div class="wrap">
       <h2>How it works</h2>
       <div class="steps">
-        <div class="step"><h3>You text or email</h3><p>Send me your website address and what you want it to do for you.</p></div>
-        <div class="step"><h3>I fix it up</h3><p>I check everything, make the changes, and send it back for your look.</p></div>
+        <div class="step"><h3>You text or email</h3><p>Tell me about your business. If you have a website, send the address.</p></div>
+        <div class="step"><h3>I build or fix it</h3><p>I make the changes and send it back for your look.</p></div>
         <div class="step"><h3>You get 2 revisions</h3><p>We tweak it until it's right, and I'm there for 7 days after launch.</p></div>
       </div>
     </div>
@@ -341,17 +393,17 @@
 
   <section class="contact" id="contact">
     <div class="wrap">
-      <h2>Let's make your website work harder</h2>
+      <h2>Let's get your website working</h2>
       <a class="big" href="sms:+12085505195">Text 208-550-5195</a>
-      <a class="big" href="mailto:RexBuildsIt@gmail.com?subject=Website%20Revamp">RexBuildsIt@gmail.com</a>
+      <a class="big" href="mailto:RexBuildsIt@gmail.com?subject=Website%20Question">RexBuildsIt@gmail.com</a>
       <p class="formnote">Rather not text? Send me your info and I'll get back to you.</p>
       <form class="qform" name="revamp-request" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field">
         <input type="hidden" name="form-name" value="revamp-request" />
         <p style="display:none"><label>Leave blank: <input name="bot-field" /></label></p>
         <label>Your name <input type="text" name="name" autocomplete="name" required></label>
         <label>Phone or email <input type="text" name="contact" required></label>
-        <label>Your website address <input type="text" name="website" placeholder="example.com" required></label>
-        <label>What do you want it to do better? <span class="opt">(optional)</span> <textarea name="message"></textarea></label>
+        <label>Your website address <span class="opt">(optional. No website yet? Leave it blank.)</span> <input type="text" name="website" placeholder="example.com"></label>
+        <label>What do you need? <span class="opt">(optional)</span> <textarea name="message"></textarea></label>
         <button class="btn" type="submit">Send it</button>
       </form>
     </div>
