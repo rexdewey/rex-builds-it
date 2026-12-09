@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mom's Care Log</title>
+<meta name="claude:search" content="A simple shared care log with very large buttons for logging medicines, blood pressure and meals. Each medicine is marked Given, Later or Not given, and pills held for later stay on the home screen until given. Entries are saved on the device and show in a today log with past days that can be copied as text. Also called a caregiver log or medication tracker.">
+<style>
+:root{--ink:#14213D;--muted:#3B4558;--line:#CBD2DC;--bg:#FFFFFF;--blue:#1D4ED8;--teal:#0F766E;--rust:#9A3412;--purple:#4C1D95;--green:#15803D;--amber:#B45309;--red:#B42318;--amberbg:#FFF7ED;--redbg:#FEF3F2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:4px solid #F59E0B;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:14px;min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:32px;line-height:1.15;font-weight:800}
+.who{font-size:20px;color:var(--muted)}
+.who b{color:var(--ink)}
+.link{background:none;border:0;color:var(--blue);font-size:20px;font-weight:700;text-decoration:underline;padding:6px}
+.big{min-height:110px;border:0;border-radius:20px;color:#fff;font-size:34px;font-weight:800;padding:10px 16px;line-height:1.15}
+.big small{display:block;font-size:19px;font-weight:600;margin-top:6px}
+.back{height:60px;border:3px solid var(--ink);border-radius:16px;background:#fff;font-size:22px;font-weight:700}
+.save{min-height:90px;border:0;border-radius:20px;color:#fff;font-size:32px;font-weight:800}
+.note{border:3px solid var(--amber);border-radius:14px;padding:10px 14px;font-size:18px;line-height:1.3;background:var(--amberbg);color:#7C2D12}
+.bad{border:4px solid var(--red);border-radius:14px;padding:12px 14px;font-size:21px;line-height:1.3;font-weight:800;background:var(--redbg);color:var(--red)}
+.ok{border:3px solid var(--green);border-radius:14px;padding:10px 14px;font-size:19px;background:#F0FDF4;color:#14532D}
+.held{border:4px solid var(--amber);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:12px;background:var(--amberbg)}
+.held .row{display:flex;align-items:center;gap:12px}
+.held .lbl{flex:1;font-size:22px;font-weight:700;line-height:1.2}
+.held .lbl div{font-size:17px;font-weight:500;color:var(--muted)}
+.gnow{height:60px;padding:0 18px;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:21px;font-weight:800}
+.med{border:3px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.med.miss{border:4px solid var(--red);background:var(--redbg)}
+.med .nm{font-size:25px;font-weight:800;line-height:1.15}
+.med .amt{font-size:20px;font-weight:600;color:var(--ink)}
+.med .st{font-size:18px;color:var(--muted)}
+.three{display:flex;gap:10px}
+.mk{flex:1;height:64px;border-radius:14px;font-size:21px;font-weight:800;border:3px solid var(--ink);background:#fff;padding:0}
+label.f{font-size:22px;font-weight:700}
+.num{height:76px;padding:0 16px;border:3px solid var(--ink);border-radius:16px;font-size:40px;font-weight:700;width:100%;background:#fff}
+.tm{height:64px;padding:0 14px;border:3px solid var(--ink);border-radius:14px;font-size:26px;font-weight:700;background:#fff;width:100%}
+textarea{min-height:96px;padding:12px;border:3px solid var(--ink);border-radius:14px;font-size:22px;background:#fff;resize:vertical;width:100%}
+.how{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.how button{min-height:70px;border-radius:14px;font-size:22px;font-weight:800;border:3px solid var(--ink);background:#fff;padding:0}
+.how button.on{background:var(--ink);color:#fff}
+.log{border-top:3px solid var(--line);padding-top:12px;margin-top:8px}
+.log h2{margin:0 0 8px;font-size:24px}
+.log .e{font-size:19px;line-height:1.3;padding:8px 0;border-bottom:1px solid var(--line)}
+.log .e span{color:var(--muted);font-size:16px;display:block}
+.log .e.undone{text-decoration:line-through;color:var(--muted)}
+.status{font-size:17px;color:var(--muted)}
+@media (max-width:520px){.how{grid-template-columns:repeat(3,1fr)}.big{font-size:28px}}
+</style>
+<div class="wrap" id="app"><h1>Mom's Care Log</h1><p class="status">Loading…</p></div>
+
+<script>
+(function(){
+'use strict';
+/* Medicine list from Dad's answers on Oct 14 (confirmed by Dad, not yet by her doctor). Items Dad had not confirmed are left out. */
+var SLOTS=[
+ {id:'morning',label:'Morning',meds:[
+  {id:'tel',name:'Telmisartan 20 mg',amt:'Half a tablet (10 mg)'},
+  {id:'eli1',name:'Eliquis (apixaban) 2.5 mg',amt:'1 tablet'},
+  {id:'asa',name:'Aspirin 81 mg',amt:'1 tablet'},
+  {id:'cit',name:'Citalopram 20 mg',amt:'1 and a half tablets (30 mg)'},
+  {id:'omep',name:'Omeprazole 20 mg',amt:'1'},
+  {id:'gem',name:'Gemtesa 75 mg',amt:'1 tablet'},
+  {id:'mblue',name:'Methylene blue',amt:'1 capsule'},
+  {id:'psi',name:'Psilocybin',amt:'0.03 g',cycle:{start:'2026-10-11',on:3,off:2}},
+  {id:'lion',name:'Lion’s Mane',amt:'Heaping teaspoon',weekdays:true},
+  {id:'crea',name:'Creatine',amt:'1 small scoop in hot chocolate or cereal'},
+  {id:'d3',name:'Vitamin D3 1,000 IU',amt:'1'},
+  {id:'macu1',name:'Macu Health',amt:'2'},
+  {id:'osteo',name:'Osteo Bi-Flex',amt:'1'}
+ ]},
+ {id:'evening',label:'Evening (8 pm)',meds:[
+  {id:'eli2',name:'Eliquis (apixaban) 2.5 mg',amt:'1 tablet'},
+  {id:'macu2',name:'Macu Health',amt:'2'},
+  {id:'ttail',name:'Turkey Tail',amt:'2'},
+  {id:'stam',name:'Stamets 7',amt:'2'},
+  {id:'agar',name:'Agarikon',amt:'1'},
+  {id:'broq',name:'BROQ',amt:'2'}
+ ]},
+ {id:'bedtime',label:'Bedtime',meds:[
+  {id:'cbdb',name:'CBD oil 100 mg/mL',amt:'Bedtime amount'}
+ ]}
+];
+var PRN=[
+ {id:'hyd',name:'Hydralazine 25 mg',amt:'1 tablet',when:'Top blood pressure number over 160'},
+ {id:'nitro',name:'Nitroglycerin 0.4 mg',amt:'1 under the tongue',when:'Chest pain only. If unsure, call 911.'},
+ {id:'tyl',name:'Tylenol (acetaminophen) 650 mg',amt:'',when:'Pain'},
+ {id:'zof',name:'Ondansetron (Zofran) 4 mg',amt:'',when:'Nausea'},
+ {id:'cbdx',name:'CBD oil, extra dose',amt:'',when:'Pain or nervous'},
+ {id:'mira',name:'Miralax 17 g',amt:'',when:'About every third day'},
+ {id:'alb',name:'Albuterol inhaler',amt:'',when:'Chest tight'},
+ {id:'neb',name:'Nebulizer treatment',amt:'1 vial',when:'About every other day'},
+ {id:'flo',name:'Flonase nasal spray',amt:'1 spray each side',when:''},
+ {id:'sys',name:'Systane eye drops',amt:'',when:''},
+ {id:'suma',name:'Sumatriptan 50 mg',amt:'1 tablet',when:'Migraine'}
+];
+var REASONS=['She refused','She was asleep','Sick or threw up','Out of supply','Other (tell Rex)'];
+var HOW=['All','Most','Half','A little','None'];
+var MEALS=['Breakfast','Lunch','Dinner','Snack'];
+var PEOPLE=['Dad','Rex','Shanna','Lacey'];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return n<10?'0'+n:''+n;}
+function dkey(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function hhmm(ms){var d=ms?new Date(ms):new Date();return pad(d.getHours())+':'+pad(d.getMinutes());}
+function fmt(ms){return new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
+function tsFrom(v){var p=(v||'').split(':'),d=new Date();if(p.length<2||isNaN(+p[0]))return Date.now();d.setHours(+p[0],+p[1],0,0);if(d.getTime()>Date.now()+60000)return Date.now();return d.getTime();}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function dueToday(m){
+  var now=new Date();
+  if(m.weekdays){var w=now.getDay();if(w===0||w===6)return false;}
+  if(m.cycle){var p=m.cycle.start.split('-'),s=new Date(+p[0],+p[1]-1,+p[2]),t=new Date(now.getFullYear(),now.getMonth(),now.getDate());var diff=Math.round((t-s)/864e5);if(diff<0)return false;return diff%(m.cycle.on+m.cycle.off)<m.cycle.on;}
+  return true;
+}
+function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+
+/* Entries live in one shared log on the website (/api/care), so every device sees the same thing.
+   The family PIN is kept on each device after it is typed once. */
+var API='/api/care';
+var ALL=[],PAST={};
+var S={screen:'loading',who:lsGet('momcare-who'),pin:lsGet('momcare-pin'),pinIn:'',pinIn2:'',pinSet:true,slot:null,marks:{},reasons:{},reasonFor:'',err:'',time:'',top:'',bottom:'',meal:'',how:'',what:'',other:'',saving:false,saved:null,copied:'',loaded:false,netErr:'',pastLoading:false};
+function api(body){
+  return fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(j){if(!r.ok){var e=new Error(j.error||('http'+r.status));e.code=j.error;throw e;}return j;});
+  });
+}
+function authFail(e){
+  if(e&&(e.code==='bad_pin'||e.code==='no_pin')){S.pin='';lsSet('momcare-pin','');S.screen='pin';S.err=e.code==='bad_pin'?'That PIN is not right. Try again.':'';render();return true;}
+  if(e&&e.code==='locked'){S.screen='pin';S.err='Too many wrong PINs. Wait 15 minutes, then try again.';render();return true;}
+  return false;
+}
+function yday(){var d=new Date();d.setDate(d.getDate()-1);return dkey(d);}
+function refresh(){
+  if(!S.pin)return Promise.resolve();
+  return api({action:'list',pin:S.pin,days:[dkey(),yday()]}).then(function(j){
+    var a=[];Object.keys(j.days||{}).forEach(function(k){a=a.concat(j.days[k]);});
+    ALL=a;S.loaded=true;S.netErr='';
+    if(['home','medSlots','prn','past'].indexOf(S.screen)>-1)render();
+  },function(e){if(authFail(e))return;S.netErr='Cannot reach the log. Check the internet (Wi-Fi). Nothing new can be saved until it connects.';if(S.screen==='home')render();});
+}
+
+function todayAll(){var dk=dkey();return ALL.filter(function(e){return e.day===dk;});}
+function live(){return todayAll().filter(function(e){return !e.undone;});}
+function slotDone(slotId){return live().filter(function(e){return e.kind==='slot'&&e.slot===slotId;}).sort(function(a,b){return b.ts-a.ts;})[0]||null;}
+/* Pills held for later stay on the list for 24 hours, so one held at 11 pm still shows after midnight. */
+function heldList(){
+  var recent=ALL.filter(function(e){return !e.undone&&e.at>Date.now()-864e5;});
+  var given={};recent.forEach(function(e){if(e.kind==='heldGiven')given[e.ref]=1;});
+  var out=[];
+  recent.forEach(function(e){if(e.kind!=='slot')return;(e.items||[]).forEach(function(it){var k=e.id+'|'+it.id;if(it.mark==='later'&&!given[k])out.push({ref:k,name:it.name,amt:it.amt,since:e.ts,slot:e.slotLabel});});});
+  return out;
+}
+function canLog(){return S.loaded&&!S.netErr&&!!S.pin;}
+function entryText(e){
+  if(e.kind==='slot'){var g=0,l=0,n=0;(e.items||[]).forEach(function(i){if(i.mark==='given')g++;else if(i.mark==='later')l++;else n++;});var p=[];if(g)p.push(g+' given');if(l)p.push(l+' held for later');if(n)p.push(n+' not given');return e.slotLabel+' medicines: '+p.join(', ');}
+  if(e.kind==='heldGiven')return e.name+' given (was held)';
+  if(e.kind==='prn')return e.name+(e.amt?' ('+e.amt+')':'')+' given';
+  if(e.kind==='bp')return 'Blood pressure '+e.top+' over '+e.bottom;
+  if(e.kind==='meal')return e.meal+': ate '+String(e.how).toLowerCase()+'. '+e.what;
+  return '';
+}
+
+/* ---------- views ---------- */
+function header(){
+  return '<div class="top"><h1>Mom’s Care Log</h1>'+(S.who?'<div class="who">Logging as <b>'+esc(S.who)+'</b> <button type="button" class="link" data-act="changeWho">Change</button></div>':'')+'</div>';
+}
+function connBanner(){
+  if(S.netErr)return '<div class="bad">'+esc(S.netErr)+' <button type="button" class="link" data-act="retry">Try again</button></div>';
+  if(!S.loaded)return '<div class="note">Loading today’s log…</div>';
+  return '';
+}
+function vLoading(){return '<h1>Mom’s Care Log</h1><p class="status">Loading…</p>';}
+function vPin(){
+  var h='<h1>Mom’s Care Log</h1>';
+  if(!S.pinSet){
+    h+='<h1 style="font-size:26px">Set the family PIN</h1><p style="font-size:20px;margin:0">Pick 4 to 8 numbers. Everyone who logs care uses this same PIN. Only do this once.</p>';
+    h+='<label class="f" for="p1">New PIN</label><input id="p1" class="num" type="password" inputmode="numeric" autocomplete="off" value="'+esc(S.pinIn)+'" data-in="pinIn">';
+    h+='<label class="f" for="p2">Type it again</label><input id="p2" class="num" type="password" inputmode="numeric" autocomplete="off" value="'+esc(S.pinIn2)+'" data-in="pinIn2">';
+    if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
+    return h+'<button type="button" class="save" style="background:var(--ink)" data-act="setupPin"'+(S.saving?' disabled':'')+'>Save PIN</button>';
+  }
+  h+='<h1 style="font-size:26px">Enter the family PIN</h1><p style="font-size:20px;margin:0">Ask Rex or Dad for it. This iPad remembers it after this.</p>';
+  h+='<label class="f" for="p1">PIN</label><input id="p1" class="num" type="password" inputmode="numeric" autocomplete="off" value="'+esc(S.pinIn)+'" data-in="pinIn">';
+  if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
+  return h+'<button type="button" class="save" style="background:var(--ink)" data-act="enterPin"'+(S.saving?' disabled':'')+'>Open the log</button>';
+}
+function vWho(){
+  var h=header()+'<h1 style="font-size:28px">Who is logging?</h1>';
+  PEOPLE.forEach(function(p){h+='<button type="button" class="big" style="background:var(--ink);min-height:84px;font-size:30px" data-act="setWho" data-v="'+esc(p)+'">'+esc(p)+'</button>';});
+  h+='<label class="f" for="w-other">Someone else? Type your name</label><input id="w-other" class="tm" type="text" autocomplete="off" value="'+esc(S.other)+'" data-in="other"><button type="button" class="save" style="background:var(--ink)" data-act="setWhoOther">Continue</button>';
+  return h;
+}
+function vHome(){
+  var h=header()+connBanner();
+  var held=heldList();
+  if(held.length){
+    h+='<div class="held"><div style="font-size:24px;font-weight:800;color:#7C2D12">Still to give</div>';
+    held.forEach(function(x){h+='<div class="row"><div class="lbl">'+esc(x.name)+(x.amt?' — '+esc(x.amt):'')+'<div>Held from '+esc(x.slot)+' at '+esc(fmt(x.since))+'</div></div><button type="button" class="gnow" data-act="giveHeld" data-ref="'+esc(x.ref)+'"'+(canLog()?'':' disabled')+'>Given now</button></div>';});
+    h+='</div>';
+  }
+  var dis=canLog()?'':' disabled';
+  h+='<button type="button" class="big" style="background:var(--blue)" data-act="go" data-v="medSlots"'+dis+'>Medication</button>';
+  h+='<button type="button" class="big" style="background:var(--teal)" data-act="go" data-v="bp"'+dis+'>Blood pressure</button>';
+  h+='<button type="button" class="big" style="background:var(--rust)" data-act="go" data-v="meal"'+dis+'>Meal</button>';
+  var list=todayAll().sort(function(a,b){return b.ts-a.ts;});
+  h+='<div class="log"><h2>Today</h2>';
+  if(!list.length)h+='<p class="status">Nothing logged yet today.</p>';
+  list.forEach(function(e){h+=entryRow(e);});
+  h+='<button type="button" class="back" style="margin-top:12px;width:100%" data-act="go" data-v="past">Past days and copy the log</button>';
+  return h+'<p class="status" style="margin-top:10px">Shared log: everyone with the PIN sees the same entries. It refreshes every 30 seconds.</p></div>';
+}
+function entryRow(e){
+  var d=e.ts,detail='';
+  if(e.kind==='slot')detail=(e.items||[]).map(function(i){return i.name+': '+(i.mark==='given'?'given':i.mark==='later'?'held for later':'not given ('+i.reason+')');}).join('; ');
+  return '<div class="e'+(e.undone?' undone':'')+'">'+esc(entryText(e))+'<span>'+esc(fmt(d))+' · '+esc(e.by)+(e.undone?' · undone':'')+(detail?'<br>'+esc(detail):'')+'</span></div>';
+}
+function allFor(dk){if(dk===dkey()||dk===yday())return ALL.filter(function(e){return e.day===dk;});return PAST[dk]||[];}
+function dayText(dk){
+  var l=allFor(dk).filter(function(e){return !e.undone;}).sort(function(a,b){return a.ts-b.ts;});
+  var p=dk.split('-'),title=new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
+  var L=['Mom’s care log, '+title];
+  if(!l.length)L.push('Nothing logged.');
+  l.forEach(function(e){
+    L.push(fmt(e.ts)+' ('+e.by+'): '+entryText(e));
+    if(e.kind==='slot')(e.items||[]).forEach(function(i){if(i.mark!=='given')L.push('   '+i.name+': '+(i.mark==='later'?'held for later':'not given, '+i.reason));});
+  });
+  return L.join('\n');
+}
+function vPast(){
+  var h='<button type="button" class="back" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Past days</h1>'+(S.pastLoading?'<div class="note">Loading older days…</div>':'')+'<p class="status" style="font-size:18px">Copy a day, then paste it into a text message.</p>';
+  for(var i=0;i<14;i++){
+    var d=new Date();d.setDate(d.getDate()-i);var dk=dkey(d);
+    var l=allFor(dk).slice().sort(function(a,b){return b.ts-a.ts;});
+    if(i>0&&!l.length)continue;
+    h+='<div class="log"><h2>'+esc(i===0?'Today':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'}))+'</h2>';
+    if(!l.length)h+='<p class="status">Nothing logged.</p>';
+    l.forEach(function(e){h+=entryRow(e);});
+    h+='<button type="button" class="back" style="margin-top:10px;width:100%" data-act="copyDay" data-v="'+dk+'">'+(S.copied===dk?'Copied. Paste it into a text.':'Copy this day')+'</button>';
+    if(S.copied==='fail:'+dk)h+='<textarea readonly style="margin-top:8px">'+esc(dayText(dk))+'</textarea><p class="status">Press and hold the text above to copy it.</p>';
+    h+='</div>';
+  }
+  return h;
+}
+function vMedSlots(){
+  var h='<button type="button" class="back" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Which medicines?</h1>';
+  h+='<div class="note">List from Dad, Oct 14. Not yet checked with her doctor.</div>';
+  SLOTS.forEach(function(s){
+    var d=slotDone(s.id);
+    h+='<button type="button" class="big" style="background:'+(d?'#64748B':'var(--blue)')+';min-height:100px;font-size:30px" data-act="pickSlot" data-v="'+s.id+'">'+esc(s.label)+(d?'<small>Already logged at '+esc(fmt(d.ts))+' by '+esc(d.by)+'</small>':'')+'</button>';
+  });
+  h+='<button type="button" class="big" style="background:var(--purple);min-height:100px;font-size:30px" data-act="go" data-v="prn">Only when needed</button>';
+  return h;
+}
+function slotObj(){return SLOTS.filter(function(s){return s.id===S.slot;})[0];}
+function slotItems(){var s=slotObj();return s?s.meds.filter(dueToday):[];}
+function vMedList(){
+  var s=slotObj(),items=slotItems(),d=slotDone(S.slot);
+  var h='<button type="button" class="back" data-act="go" data-v="medSlots">Back</button><h1 style="font-size:28px">'+esc(s.label)+' medicines</h1>';
+  if(d)h+='<div class="bad">Already logged today at '+esc(fmt(d.ts))+' by '+esc(d.by)+'. Only save again if that was a mistake.</div>';
+  var off=s.meds.filter(function(m){return !dueToday(m);});
+  if(off.length)h+='<div class="note">Not today (off day): '+esc(off.map(function(m){return m.name;}).join(', '))+'</div>';
+  var unmarked=items.filter(function(it){return !S.marks[it.id];}).length,showErr=!!S.err&&unmarked>0;
+  if(showErr)h+='<div class="bad">'+unmarked+(unmarked===1?' medicine is':' medicines are')+' not marked yet. Mark the red ones, then tap Save.</div>';
+  items.forEach(function(it){
+    var m=S.marks[it.id];
+    var st=m==='given'?'Given':m==='later'?'Will give later':m==='not'?'Not given: '+(S.reasons[it.id]||''):'Not marked yet';
+    function b(kind,label,col){var on=m===kind;return '<button type="button" class="mk" style="'+(on?'background:'+col+';border-color:'+col+';color:#fff':'')+'" data-act="mark" data-id="'+it.id+'" data-v="'+kind+'" aria-pressed="'+on+'">'+label+'</button>';}
+    h+='<div class="med'+(showErr&&!m?' miss':'')+'"><div class="nm">'+esc(it.name)+'</div><div class="amt">'+esc(it.amt)+'</div><div class="st">'+esc(st)+'</div><div class="three">'+b('given','Given','var(--green)')+b('later','Later','var(--amber)')+b('not','Not given','var(--red)')+'</div></div>';
+  });
+  h+='<button type="button" class="back" data-act="allGiven">Mark all not-yet-marked as Given</button>';
+  h+='<label class="f" for="t-med">Time given</label><input id="t-med" class="tm" type="time" value="'+esc(S.time||hhmm())+'" data-in="time">';
+  h+='<button type="button" class="save" style="background:'+(showErr?'var(--red)':'var(--blue)')+'" data-act="saveSlot"'+(S.saving?' disabled':'')+'>'+(S.saving?'Saving…':unmarked?'Save ('+unmarked+' not marked yet)':'Save')+'</button>';
+  return h;
+}
+function vReason(){
+  var it=slotItems().filter(function(x){return x.id===S.reasonFor;})[0];
+  var h='<button type="button" class="back" data-act="go" data-v="medList">Back</button><h1 style="font-size:28px">Why was '+esc(it?it.name:'this medicine')+' not given?</h1>';
+  REASONS.forEach(function(r){h+='<button type="button" class="big" style="background:var(--red);min-height:80px;font-size:28px" data-act="reason" data-v="'+esc(r)+'">'+esc(r)+'</button>';});
+  return h;
+}
+function lastPrn(id){return live().filter(function(e){return e.kind==='prn'&&e.medId===id;}).sort(function(a,b){return b.ts-a.ts;})[0];}
+function vPrn(){
+  var h='<button type="button" class="back" data-act="go" data-v="medSlots">Back</button><h1 style="font-size:28px">Given only when needed</h1><div class="note">Tap one only after it was given. List from Dad, Oct 14.</div>';
+  PRN.forEach(function(m){
+    var l=lastPrn(m.id);
+    h+='<button type="button" class="big" style="background:var(--purple);min-height:96px;font-size:26px;text-align:left" data-act="prn" data-id="'+m.id+'"'+(S.saving?' disabled':'')+'>'+esc(m.name)+(m.amt?' — '+esc(m.amt):'')+'<small>'+(m.when?esc(m.when)+'. ':'')+(l?'Last given today '+esc(fmt(l.ts))+' by '+esc(l.by):'Not given yet today')+'</small></button>';
+  });
+  h+='<label class="f" for="o-name">Something not on the list? Type what was given</label><input id="o-name" class="tm" type="text" autocomplete="off" value="'+esc(S.other)+'" data-in="other"><button type="button" class="save" style="background:var(--purple)" data-act="prnOther"'+(S.saving?' disabled':'')+'>Save</button>';
+  if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
+  return h;
+}
+function vBP(){
+  var h='<button type="button" class="back" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Blood pressure</h1>';
+  h+='<label class="f" for="bp-top">Top number</label><input id="bp-top" class="num" type="text" inputmode="numeric" autocomplete="off" value="'+esc(S.top)+'" data-in="top">';
+  h+='<label class="f" for="bp-bot">Bottom number</label><input id="bp-bot" class="num" type="text" inputmode="numeric" autocomplete="off" value="'+esc(S.bottom)+'" data-in="bottom">';
+  h+='<label class="f" for="t-bp">Time taken</label><input id="t-bp" class="tm" type="time" value="'+esc(S.time||hhmm())+'" data-in="time">';
+  if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
+  h+='<button type="button" class="save" style="background:var(--teal)" data-act="saveBP"'+(S.saving?' disabled':'')+'>'+(S.saving?'Saving…':'Save')+'</button>';
+  return h;
+}
+function vMeal(){
+  var h='<button type="button" class="back" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Which meal?</h1>';
+  MEALS.forEach(function(m){h+='<button type="button" class="big" style="background:var(--rust);min-height:96px;font-size:30px" data-act="pickMeal" data-v="'+m+'">'+m+'</button>';});
+  return h;
+}
+function vMealHow(){
+  var h='<button type="button" class="back" data-act="go" data-v="meal">Back</button><h1 style="font-size:28px">'+esc(S.meal)+'</h1>';
+  h+='<label class="f" for="m-what">What did she eat?</label><textarea id="m-what" data-in="what" placeholder="Example: chicken enchiladas and beets">'+esc(S.what)+'</textarea>';
+  h+='<div class="f" style="font-size:22px;font-weight:700">How much did she eat?</div><div class="how">'+HOW.map(function(x){return '<button type="button" class="'+(S.how===x?'on':'')+'" data-act="how" data-v="'+x+'" aria-pressed="'+(S.how===x)+'">'+x+'</button>';}).join('')+'</div>';
+  h+='<label class="f" for="t-meal">Time</label><input id="t-meal" class="tm" type="time" value="'+esc(S.time||hhmm())+'" data-in="time">';
+  if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
+  h+='<button type="button" class="save" style="background:var(--rust)" data-act="saveMeal"'+(S.saving?' disabled':'')+'>'+(S.saving?'Saving…':'Save')+'</button>';
+  return h;
+}
+function vSaved(){
+  var e=S.saved;
+  var h='<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px 0">';
+  h+='<svg aria-hidden="true" width="110" height="110" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7.5 12.5l3 3 6-7"></path></svg>';
+  h+='<h1 style="font-size:44px">Saved</h1><p style="margin:0;font-size:26px;line-height:1.25;font-weight:600">'+esc(entryText(e))+'</p><p style="margin:0;font-size:20px;color:var(--muted)">'+esc(fmt(e.ts))+' · '+esc(e.by)+'</p></div>';
+  if(e.kind==='bp'&&+e.top>160)h+='<div class="bad">Top number is over 160. Dad’s instruction: hydralazine 25 mg, 1 tablet. If you give it, log it under Medication, Only when needed. If she seems very unwell, call 911.</div>';
+  if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
+  h+='<button type="button" class="save" style="background:var(--ink)" data-act="go" data-v="home">Done</button>';
+  h+='<button type="button" class="back" data-act="undo"'+(S.saving?' disabled':'')+'>That was a mistake. Undo</button>';
+  return h;
+}
+function render(){
+  var app=document.getElementById('app'),v=S.screen,h;
+  if(v!=='who'&&v!=='home'&&v!=='saved'&&v!=='pin'&&v!=='loading'&&v!=='past'&&!canLog())v=S.screen='home';
+  h=({loading:vLoading,pin:vPin,who:vWho,home:vHome,past:vPast,medSlots:vMedSlots,medList:vMedList,reason:vReason,prn:vPrn,bp:vBP,meal:vMeal,mealHow:vMealHow,saved:vSaved}[v]||vHome)();
+  app.innerHTML=h;
+}
+function go(v){if(v==='past')loadPast();S.screen=v;S.err='';S.saving=false;if(v==='home'||v==='medSlots'){S.marks={};S.reasons={};S.time='';S.top='';S.bottom='';S.how='';S.what='';S.other='';}render();window.scrollTo(0,0);}
+
+/* ---------- saving ---------- */
+function save(entry){
+  if(S.saving)return;
+  if(!canLog()){S.err='Not connected to the log. Nothing was saved. Write it on paper.';render();return;}
+  entry.id=uid();entry.day=dkey(new Date(entry.ts));entry.by=S.who||'Unknown';entry.at=Date.now();entry.undone=false;
+  S.saving=true;S.err='';render();
+  api({action:'add',pin:S.pin,entry:entry}).then(function(){
+    ALL.push(entry);S.saving=false;
+    S.saved=entry;S.err='';S.marks={};S.reasons={};S.time='';S.top='';S.bottom='';S.how='';S.what='';S.other='';
+    S.screen='saved';render();window.scrollTo(0,0);
+  },function(e){
+    S.saving=false;if(authFail(e))return;
+    S.err='NOT SAVED. Could not reach the log. Check the Wi-Fi and tap Save again. If it keeps failing, write it on paper.';render();
+  });
+}
+function undo(){
+  var e=S.saved;if(!e||S.saving)return;
+  S.saving=true;render();
+  api({action:'undo',pin:S.pin,day:e.day,id:e.id,who:S.who||'Unknown'}).then(function(){
+    var x=ALL.filter(function(y){return y.id===e.id;})[0];if(x){x.undone=true;x.undoneAt=Date.now();x.undoneBy=S.who;}
+    S.saving=false;S.saved=null;go('home');
+  },function(er){S.saving=false;if(authFail(er))return;S.err='Undo did not go through. Check the Wi-Fi and try again.';render();});
+}
+function loadPast(){
+  if(!S.pin||S.pastLoading)return;
+  var days=[];for(var i=2;i<14;i++){var d=new Date();d.setDate(d.getDate()-i);days.push(dkey(d));}
+  S.pastLoading=true;
+  api({action:'list',pin:S.pin,days:days}).then(function(j){PAST=j.days||{};S.pastLoading=false;if(S.screen==='past')render();},
+    function(e){S.pastLoading=false;if(authFail(e))return;if(S.screen==='past')render();});
+}
+function afterPin(){S.pinIn='';S.pinIn2='';S.err='';S.screen=S.who?'home':'who';render();refresh();}
+
+/* ---------- events ---------- */
+document.addEventListener('input',function(ev){var k=ev.target.getAttribute&&ev.target.getAttribute('data-in');if(k)S[k]=ev.target.value;});
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest('[data-act]');if(!t||t.disabled)return;
+  var a=t.getAttribute('data-act'),v=t.getAttribute('data-v'),id=t.getAttribute('data-id');
+  if(a==='go'){go(v);return;}
+  if(a==='retry'){S.netErr='';render();refresh();return;}
+  if(a==='setupPin'){
+    var p1=String(S.pinIn).trim(),p2=String(S.pinIn2).trim();
+    if(!/^\d{4,8}$/.test(p1)){S.err='Use 4 to 8 numbers only.';render();return;}
+    if(p1!==p2){S.err='The two PINs do not match. Type them again.';S.pinIn='';S.pinIn2='';render();return;}
+    S.saving=true;S.err='';render();
+    api({action:'setup',newPin:p1}).then(function(){S.saving=false;S.pin=p1;lsSet('momcare-pin',p1);S.pinSet=true;afterPin();},
+      function(e){S.saving=false;if(e&&e.code==='already_set'){S.pinSet=true;S.err='A PIN is already set. Enter it below.';S.pinIn='';render();return;}S.err='Could not save the PIN. Check the Wi-Fi and try again.';render();});
+    return;
+  }
+  if(a==='enterPin'){
+    var pp=String(S.pinIn).trim();if(!pp){S.err='Type the PIN first.';render();return;}
+    S.saving=true;S.err='';render();
+    api({action:'check',pin:pp}).then(function(){S.saving=false;S.pin=pp;lsSet('momcare-pin',pp);afterPin();},
+      function(e){S.saving=false;S.pinIn='';if(authFail(e))return;S.err='Could not reach the log. Check the Wi-Fi and try again.';render();});
+    return;
+  }
+  if(a==='changeWho'){S.other='';go('who');return;}
+  if(a==='setWho'){S.who=v;lsSet('momcare-who',v);go('home');return;}
+  if(a==='setWhoOther'){var n=(S.other||'').trim();if(!n)return;S.who=n;lsSet('momcare-who',n);go('home');return;}
+  if(a==='pickSlot'){S.slot=v;S.marks={};S.reasons={};S.err='';S.time='';S.screen='medList';render();window.scrollTo(0,0);return;}
+  if(a==='mark'){if(v==='not'){S.reasonFor=id;S.screen='reason';render();window.scrollTo(0,0);return;}S.marks[id]=v;delete S.reasons[id];render();return;}
+  if(a==='reason'){S.marks[S.reasonFor]='not';S.reasons[S.reasonFor]=v;S.screen='medList';render();return;}
+  if(a==='allGiven'){slotItems().forEach(function(it){if(!S.marks[it.id])S.marks[it.id]='given';});render();return;}
+  if(a==='saveSlot'){
+    var items=slotItems();
+    if(items.some(function(it){return !S.marks[it.id];})){S.err='x';render();return;}
+    var s=slotObj();
+    save({kind:'slot',slot:s.id,slotLabel:s.label.replace(/ \(.*\)/,''),ts:tsFrom(S.time),items:items.map(function(it){return {id:it.id,name:it.name,amt:it.amt,mark:S.marks[it.id],reason:S.reasons[it.id]||''};})});
+    return;
+  }
+  if(a==='giveHeld'){var r=t.getAttribute('data-ref'),x=heldList().filter(function(y){return y.ref===r;})[0];if(x)save({kind:'heldGiven',ref:r,name:x.name,ts:Date.now()});return;}
+  if(a==='prn'){var m=PRN.filter(function(p){return p.id===id;})[0];if(m)save({kind:'prn',medId:m.id,name:m.name,amt:m.amt,ts:Date.now()});return;}
+  if(a==='prnOther'){var o=(S.other||'').trim();if(!o){S.err='Type what was given first.';render();return;}save({kind:'prn',medId:'other',name:o,amt:'',ts:Date.now()});return;}
+  if(a==='saveBP'){
+    var tp=+String(S.top).trim(),bt=+String(S.bottom).trim();
+    if(!String(S.top).trim()||!String(S.bottom).trim()){S.err='Type both numbers, then tap Save.';render();return;}
+    if(isNaN(tp)||isNaN(bt)||tp<60||tp>260||bt<30||bt>160||bt>=tp){S.err='Those numbers look wrong. Check them and type them again.';render();return;}
+    save({kind:'bp',top:tp,bottom:bt,ts:tsFrom(S.time)});return;
+  }
+  if(a==='pickMeal'){S.meal=v;S.how='';S.what='';S.err='';S.time='';S.screen='mealHow';render();window.scrollTo(0,0);return;}
+  if(a==='how'){S.how=v;S.err='';render();return;}
+  if(a==='saveMeal'){
+    var w=(S.what||'').trim();
+    if(!w){S.err='Type what she ate.';render();return;}
+    if(!S.how){S.err='Tap how much she ate.';render();return;}
+    save({kind:'meal',meal:S.meal,how:S.how,what:w,ts:tsFrom(S.time)});return;
+  }
+  if(a==='undo'){undo();return;}
+  if(a==='copyDay'){
+    var txt=dayText(v);
+    var fail=function(){S.copied='fail:'+v;render();};
+    try{navigator.clipboard.writeText(txt).then(function(){S.copied=v;render();},fail);}catch(e){fail();}
+    return;
+  }
+});
+
+/* ---------- start ---------- */
+function start(){
+  S.screen='loading';render();
+  api({action:'status'}).then(function(j){
+    S.pinSet=!!j.pinSet;
+    if(!S.pinSet||!S.pin){S.screen='pin';render();return;}
+    S.screen=S.who?'home':'who';render();refresh();
+  },function(){S.netErr='Cannot reach the log. Check the internet (Wi-Fi).';S.screen='pin';S.err='Cannot reach the log. Check the Wi-Fi, then reload this page.';render();});
+}
+start();
+/* Pull new entries from other devices every 30 seconds, and roll "today" over at midnight. */
+var lastDay=dkey();
+setInterval(function(){
+  if(dkey()!==lastDay){lastDay=dkey();}
+  if(S.pin&&!S.saving&&['home','medSlots','prn','past','who'].indexOf(S.screen)>-1)refresh();
+},30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.pin)refresh();});
+})();
+</script>
+</body>
+</html>
