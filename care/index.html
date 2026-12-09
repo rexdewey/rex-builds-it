@@ -215,7 +215,7 @@ function vHome(){
   h+='<button type="button" class="big" style="background:var(--blue)" data-act="go" data-v="medSlots"'+dis+'>Medication</button>';
   h+='<button type="button" class="big" style="background:var(--teal)" data-act="go" data-v="bp"'+dis+'>Blood pressure</button>';
   h+='<button type="button" class="big" style="background:var(--rust)" data-act="go" data-v="meal"'+dis+'>Meal</button>';
-  var list=todayAll().sort(function(a,b){return b.ts-a.ts;});
+  var list=live().sort(function(a,b){return b.ts-a.ts;});
   h+='<div class="log"><h2>Today</h2>';
   if(!list.length)h+='<p class="status">Nothing logged yet today.</p>';
   list.forEach(function(e){h+=entryRow(e);});
@@ -248,7 +248,7 @@ function vPast(){
   var h='<button type="button" class="back" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Past days</h1>'+(S.pastLoading?'<div class="note">Loading older days…</div>':'')+'<p class="status" style="font-size:18px">Copy a day, then paste it into a text message.</p>';
   for(var i=0;i<14;i++){
     var d=new Date();d.setDate(d.getDate()-i);var dk=dkey(d);
-    var l=allFor(dk).slice().sort(function(a,b){return b.ts-a.ts;});
+    var l=allFor(dk).filter(function(e){return !e.undone;}).sort(function(a,b){return b.ts-a.ts;});
     if(i>0&&!l.length)continue;
     h+='<div class="log"><h2>'+esc(i===0?'Today':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'}))+'</h2>';
     if(!l.length)h+='<p class="status">Nothing logged.</p>';
