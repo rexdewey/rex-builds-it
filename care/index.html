@@ -225,7 +225,12 @@ function vHome(){
 function entryRow(e){
   var d=e.ts,detail='';
   if(e.kind==='slot')detail=(e.items||[]).map(function(i){return i.name+': '+(i.mark==='given'?'given':i.mark==='later'?'held for later':'not given ('+i.reason+')');}).join('; ');
-  return '<div class="e'+(e.undone?' undone':'')+'">'+esc(entryText(e))+'<span>'+esc(fmt(d))+' · '+esc(e.by)+(e.undone?' · undone':'')+(detail?'<br>'+esc(detail):'')+'</span></div>';
+  return '<div class="e'+(e.undone?' undone':'')+'">'+esc(entryText(e))+'<span>'+esc(fmt(d))+' · '+esc(e.by)+(e.undone?' · removed'+(e.undoneBy?' by '+esc(e.undoneBy):''):'')+(detail?'<br>'+esc(detail):'')+'</span>'+rmBtn(e)+'</div>';
+}
+function rmBtn(e){
+  if(e.undone||!canLog()||!ALL.some(function(y){return y.id===e.id;}))return '';
+  var armed=S.rmArm===e.id;
+  return '<button type="button" class="link" style="display:block;margin-top:6px;'+(armed?'color:#B91C1C;font-weight:700':'')+'" data-act="rm" data-id="'+esc(e.id)+'">'+(armed?'Tap again to remove it':'Remove (mistake)')+'</button>';
 }
 function allFor(dk){if(dk===dkey()||dk===yday())return ALL.filter(function(e){return e.day===dk;});return PAST[dk]||[];}
 function dayText(dk){
@@ -431,6 +436,14 @@ document.addEventListener('click',function(ev){
     save({kind:'meal',meal:S.meal,how:S.how,what:w,ts:tsFrom(S.time)});return;
   }
   if(a==='undo'){undo();return;}
+  if(a==='rm'){
+    if(S.rmArm!==id){S.rmArm=id;render();return;}
+    var x=ALL.filter(function(y){return y.id===id;})[0];if(!x||S.saving)return;
+    S.saving=true;S.rmArm='';
+    api({action:'undo',pin:S.pin,day:x.day,id:x.id,who:S.who||'Unknown'}).then(function(){x.undone=true;x.undoneAt=Date.now();x.undoneBy=S.who;S.saving=false;render();},
+      function(er){S.saving=false;if(authFail(er))return;S.netErr='Could not remove it. Check the Wi-Fi and try again.';render();});
+    return;
+  }
   if(a==='copyDay'){
     var txt=dayText(v);
     var fail=function(){S.copied='fail:'+v;render();};
