@@ -56,6 +56,13 @@ textarea{min-height:96px;padding:12px;border:3px solid var(--ink);border-radius:
 .log .e{font-size:19px;line-height:1.3;padding:8px 0;border-bottom:1px solid var(--line)}
 .log .e span{color:var(--muted);font-size:16px;display:block}
 .log .e.undone{text-decoration:line-through;color:var(--muted)}
+.mr{padding:12px 0;border-bottom:1px solid var(--line)}
+.mr .n{font-size:22px;font-weight:800;line-height:1.2}
+.mr .a{font-size:19px;line-height:1.3;margin-top:2px}
+.mr .nt{font-size:16px;color:var(--muted);margin-top:2px}
+.chip{display:inline-block;color:#fff;border-radius:999px;padding:3px 12px;font-size:16px;font-weight:700;margin:6px 6px 0 0}
+.rep{white-space:pre-wrap;word-break:break-word;font-size:17px;line-height:1.4;border:3px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+@media print{.noprint{display:none!important}.wrap{max-width:none;padding:0;min-height:0}.rep{border:0;font-size:12pt;padding:0}}
 .status{font-size:17px;color:var(--muted)}
 @media (max-width:520px){.how{grid-template-columns:repeat(3,1fr)}.big{font-size:28px}}
 </style>
@@ -98,7 +105,7 @@ var SLOTS=[
  ]}
 ];
 var PRN=[
- {id:'hyd',name:'Hydralazine 25 mg',amt:'1 tablet',when:'Top blood pressure number over 160'},
+ {id:'hyd',name:'Hydralazine 25 mg',amt:'1 tablet',when:'Top blood pressure number 160 or higher'},
  {id:'nitro',name:'Nitroglycerin 0.4 mg',amt:'1 under the tongue',when:'Chest pain only. If unsure, call 911.'},
  {id:'tyl',name:'Tylenol (acetaminophen) 650 mg',amt:'',when:'Pain'},
  {id:'zof',name:'Ondansetron (Zofran) 4 mg',amt:'',when:'Nausea'},
@@ -135,7 +142,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
    The family PIN is kept on each device after it is typed once. */
 var API='/api/care';
 var ALL=[],PAST={};
-var S={screen:'loading',who:lsGet('momcare-who'),pin:lsGet('momcare-pin'),pinIn:'',pinIn2:'',pinSet:true,slot:null,marks:{},reasons:{},reasonFor:'',err:'',time:'',top:'',bottom:'',meal:'',how:'',what:'',other:'',saving:false,saved:null,copied:'',loaded:false,netErr:'',pastLoading:false};
+var S={screen:'loading',who:lsGet('momcare-who'),pin:lsGet('momcare-pin'),pinIn:'',pinIn2:'',pinSet:true,slot:null,marks:{},reasons:{},reasonFor:'',err:'',time:'',top:'',bottom:'',pulse:'',meal:'',how:'',what:'',other:'',saving:false,saved:null,copied:'',repDays:0,repLoading:false,repErr:'',repCopied:'',medsCopied:'',loaded:false,netErr:'',pastLoading:false};
 function api(body){
   return fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){
     return r.json().catch(function(){return {};}).then(function(j){if(!r.ok){var e=new Error(j.error||('http'+r.status));e.code=j.error;throw e;}return j;});
@@ -172,7 +179,7 @@ function entryText(e){
   if(e.kind==='slot'){var g=0,l=0,n=0;(e.items||[]).forEach(function(i){if(i.mark==='given')g++;else if(i.mark==='later')l++;else n++;});var p=[];if(g)p.push(g+' given');if(l)p.push(l+' held for later');if(n)p.push(n+' not given');return e.slotLabel+' medicines: '+p.join(', ');}
   if(e.kind==='heldGiven')return e.name+' given (was held)';
   if(e.kind==='prn')return e.name+(e.amt?' ('+e.amt+')':'')+' given';
-  if(e.kind==='bp')return 'Blood pressure '+e.top+' over '+e.bottom;
+  if(e.kind==='bp')return 'Blood pressure '+e.top+' over '+e.bottom+(e.pulse?', heart rate '+e.pulse:'');
   if(e.kind==='meal')return e.meal+': ate '+String(e.how).toLowerCase()+'. '+e.what;
   return '';
 }
@@ -219,6 +226,10 @@ function vHome(){
   h+='<button type="button" class="big" style="background:var(--blue)" data-act="go" data-v="medSlots"'+dis+'>Medication</button>';
   h+='<button type="button" class="big" style="background:var(--teal)" data-act="go" data-v="bp"'+dis+'>Blood pressure</button>';
   h+='<button type="button" class="big" style="background:var(--rust)" data-act="go" data-v="meal"'+dis+'>Meal</button>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+  h+='<button type="button" class="big" style="background:var(--ink);min-height:84px;font-size:24px;padding:8px" data-act="go" data-v="report"'+dis+'>Doctor report</button>';
+  h+='<button type="button" class="big" style="background:var(--blue);min-height:84px;font-size:24px;padding:8px" data-act="go" data-v="meds">Medication list</button>';
+  h+='</div>';
   var list=live().sort(function(a,b){return b.ts-a.ts;});
   h+='<div class="log"><h2>Today</h2>';
   if(!list.length)h+='<p class="status">Nothing logged yet today.</p>';
@@ -315,6 +326,7 @@ function vBP(){
   var h='<button type="button" class="back" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Blood pressure</h1>';
   h+='<label class="f" for="bp-top">Top number</label><input id="bp-top" class="num" type="text" inputmode="numeric" autocomplete="off" value="'+esc(S.top)+'" data-in="top">';
   h+='<label class="f" for="bp-bot">Bottom number</label><input id="bp-bot" class="num" type="text" inputmode="numeric" autocomplete="off" value="'+esc(S.bottom)+'" data-in="bottom">';
+  h+='<label class="f" for="bp-pulse">Heart rate (pulse)</label><input id="bp-pulse" class="num" type="text" inputmode="numeric" autocomplete="off" value="'+esc(S.pulse)+'" data-in="pulse">';
   h+='<label class="f" for="t-bp">Time taken</label><input id="t-bp" class="tm" type="time" value="'+esc(S.time||hhmm())+'" data-in="time">';
   if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
   h+='<button type="button" class="save" style="background:var(--teal)" data-act="saveBP"'+(S.saving?' disabled':'')+'>'+(S.saving?'Saving…':'Save')+'</button>';
@@ -339,7 +351,7 @@ function vSaved(){
   var h='<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px 0">';
   h+='<svg aria-hidden="true" width="110" height="110" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7.5 12.5l3 3 6-7"></path></svg>';
   h+='<h1 style="font-size:44px">Saved</h1><p style="margin:0;font-size:26px;line-height:1.25;font-weight:600">'+esc(entryText(e))+'</p><p style="margin:0;font-size:20px;color:var(--muted)">'+esc(fmt(e.ts))+' · '+esc(e.by)+'</p></div>';
-  if(e.kind==='bp'&&+e.top>160)h+='<div class="bad">Top number is over 160. Dad’s instruction: hydralazine 25 mg, 1 tablet. If you give it, log it under Medication, Only when needed. If she seems very unwell, call 911.</div>';
+  if(e.kind==='bp'&&+e.top>=160)h+='<div class="bad">Top number is 160 or higher. Dad’s instruction: hydralazine 25 mg, 1 tablet. If you give it, log it under Medication, Only when needed. If she seems very unwell, call 911.</div>';
   if(S.err)h+='<div class="bad">'+esc(S.err)+'</div>';
   h+='<button type="button" class="save" style="background:var(--ink)" data-act="go" data-v="home">Done</button>';
   h+='<button type="button" class="back" data-act="undo"'+(S.saving?' disabled':'')+'>That was a mistake. Undo</button>';
@@ -347,11 +359,11 @@ function vSaved(){
 }
 function render(){
   var app=document.getElementById('app'),v=S.screen,h;
-  if(v!=='who'&&v!=='home'&&v!=='saved'&&v!=='pin'&&v!=='loading'&&v!=='past'&&!canLog())v=S.screen='home';
-  h=({loading:vLoading,pin:vPin,who:vWho,home:vHome,past:vPast,medSlots:vMedSlots,medList:vMedList,reason:vReason,prn:vPrn,bp:vBP,meal:vMeal,mealHow:vMealHow,saved:vSaved}[v]||vHome)();
+  if(v!=='who'&&v!=='home'&&v!=='saved'&&v!=='pin'&&v!=='loading'&&v!=='past'&&v!=='meds'&&!canLog())v=S.screen='home';
+  h=({loading:vLoading,pin:vPin,who:vWho,home:vHome,past:vPast,medSlots:vMedSlots,medList:vMedList,reason:vReason,prn:vPrn,bp:vBP,meal:vMeal,mealHow:vMealHow,saved:vSaved,report:vReport,meds:vMeds}[v]||vHome)();
   app.innerHTML=h;
 }
-function go(v){if(v==='past')loadPast();S.screen=v;S.err='';S.saving=false;if(v==='home'||v==='medSlots'){S.marks={};S.reasons={};S.time='';S.top='';S.bottom='';S.how='';S.what='';S.other='';}render();window.scrollTo(0,0);}
+function go(v){if(v==='past')loadPast();if(v==='report'){S.repDays=0;S.repErr='';S.repCopied='';}if(v==='meds')S.medsCopied='';S.screen=v;S.err='';S.saving=false;if(v==='home'||v==='medSlots'){S.marks={};S.reasons={};S.time='';S.top='';S.bottom='';S.pulse='';S.how='';S.what='';S.other='';}render();window.scrollTo(0,0);}
 
 /* ---------- saving ---------- */
 function save(entry){
@@ -361,7 +373,7 @@ function save(entry){
   S.saving=true;S.err='';render();
   api({action:'add',pin:S.pin,entry:entry}).then(function(){
     ALL.push(entry);S.saving=false;
-    S.saved=entry;S.err='';S.marks={};S.reasons={};S.time='';S.top='';S.bottom='';S.how='';S.what='';S.other='';
+    S.saved=entry;S.err='';S.marks={};S.reasons={};S.time='';S.top='';S.bottom='';S.pulse='';S.how='';S.what='';S.other='';
     S.screen='saved';render();window.scrollTo(0,0);
   },function(e){
     S.saving=false;if(authFail(e))return;
@@ -375,6 +387,154 @@ function undo(){
     var x=ALL.filter(function(y){return y.id===e.id;})[0];if(x){x.undone=true;x.undoneAt=Date.now();x.undoneBy=S.who;}
     S.saving=false;S.saved=null;go('home');
   },function(er){S.saving=false;if(authFail(er))return;S.err='Undo did not go through. Check the Wi-Fi and try again.';render();});
+}
+
+/* ---------- medication list (one tidy page, built from the same list the log uses) ---------- */
+var CHIP={'Morning':'var(--amber)','Evening':'var(--blue)','Bedtime':'var(--ink)','As needed':'var(--purple)'};
+function medRows(){
+  var rows=[],idx={};
+  SLOTS.forEach(function(sl){sl.meds.forEach(function(m){
+    var k=m.name+'|'+m.amt,r=idx[k];
+    if(!r){r=idx[k]={name:m.name,amt:m.amt,when:[],note:[],prn:false};rows.push(r);}
+    r.when.push(sl.label);
+    if(m.weekdays&&r.note.indexOf('Weekdays only')<0)r.note.push('Weekdays only');
+    if(m.cycle){var c=m.cycle.on+' days on, '+m.cycle.off+' days off';if(r.note.indexOf(c)<0)r.note.push(c);}
+  });});
+  PRN.forEach(function(m){rows.push({name:m.name,amt:m.amt,when:['As needed'],note:m.when?[m.when]:[],prn:true});});
+  return rows;
+}
+function chipFor(w){return w.replace(/ \(.*\)/,'');}
+function medsBody(){
+  var rows=medRows(),L=[];
+  L.push('On a schedule:');
+  rows.filter(function(r){return !r.prn;}).forEach(function(r){
+    L.push('  - '+r.name+(r.amt?', '+r.amt:'')+'. When: '+r.when.join(', ')+(r.note.length?'. '+r.note.join('; '):'')+'.');
+  });
+  L.push('Only when needed:');
+  rows.filter(function(r){return r.prn;}).forEach(function(r){
+    L.push('  - '+r.name+(r.amt?', '+r.amt:'')+(r.note.length?'. For: '+r.note.join('; ').replace(/\.$/,''):'')+'.');
+  });
+  return L;
+}
+function medsText(){
+  var L=['MOM’S MEDICINES AND SUPPLEMENTS','Patient name: ____________________   Date of birth: ____________','This list came from her husband (Dad) on Oct 14. Her doctor has NOT confirmed it. Some items are supplements. Printed '+new Date().toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+'.',''];
+  return L.concat(medsBody()).join('\n');
+}
+function medRowHtml(r){
+  return '<div class="mr"><div class="n">'+esc(r.name)+'</div>'+(r.amt?'<div class="a">'+esc(r.amt)+'</div>':'')+(r.note.length?'<div class="nt">'+esc(r.note.join('; '))+'</div>':'')+'<div>'+r.when.map(function(w){var c=chipFor(w);return '<span class="chip" style="background:'+CHIP[c]+'">'+esc(w)+'</span>';}).join('')+'</div></div>';
+}
+function vMeds(){
+  var rows=medRows();
+  var h='<button type="button" class="back noprint" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Mom’s medicines</h1>';
+  h+='<div class="status" style="font-size:18px;margin:0">Patient name: ____________________<br>Date of birth: ____________</div>';
+  h+='<div class="note">List from Dad, Oct 14. Her doctor has not confirmed it yet. Some items are supplements.</div>';
+  h+='<h2 style="font-size:24px;margin:8px 0 0">On a schedule</h2>';
+  rows.filter(function(r){return !r.prn;}).forEach(function(r){h+=medRowHtml(r);});
+  h+='<h2 style="font-size:24px;margin:14px 0 0">Only when needed</h2>';
+  rows.filter(function(r){return r.prn;}).forEach(function(r){h+=medRowHtml(r);});
+  h+='<button type="button" class="save noprint" style="background:var(--blue)" data-act="copyMeds">'+(S.medsCopied==='ok'?'Copied':'Copy the list')+'</button>';
+  h+='<button type="button" class="save noprint" style="background:var(--ink)" data-act="printRep">Print</button>';
+  if(S.medsCopied==='fail')h+='<textarea class="noprint" readonly style="min-height:200px">'+esc(medsText())+'</textarea><p class="status noprint">Press and hold the text above to copy it.</p>';
+  return h;
+}
+
+/* ---------- doctor report ---------- */
+var repTok=0;
+function loadReport(n){
+  if(!S.pin)return;
+  var tok=++repTok;S.repDays=n;S.repLoading=true;S.repErr='';S.repCopied='';
+  var need=[];for(var i=2;i<n;i++){var d=new Date();d.setDate(d.getDate()-i);need.push(dkey(d));}
+  var chunks=[];for(var j=0;j<need.length;j+=30)chunks.push(need.slice(j,j+30));
+  render();
+  Promise.all(chunks.map(function(c){return api({action:'list',pin:S.pin,days:c});})).then(function(rs){
+    if(tok!==repTok)return;
+    rs.forEach(function(r){Object.keys(r.days||{}).forEach(function(k){PAST[k]=r.days[k];});});
+    S.repLoading=false;if(S.screen==='report')render();
+  },function(e){
+    if(tok!==repTok)return;
+    S.repLoading=false;S.repDays=0;if(authFail(e))return;S.repErr='Could not load the older days. Check the Wi-Fi and try again.';if(S.screen==='report')render();
+  });
+}
+function reportText(n){
+  var ev=[],dayWith={morning:{},evening:{},bedtime:{}};
+  for(var i=0;i<n;i++){var d=new Date();d.setDate(d.getDate()-i);var dk=dkey(d);
+    allFor(dk).forEach(function(e){if(!e.undone){ev.push(e);if(e.kind==='slot'&&dayWith[e.slot])dayWith[e.slot][dk]=1;}});}
+  ev.sort(function(a,b){return a.ts-b.ts;});
+  function dl(ms){return new Date(ms).toLocaleDateString([],{month:'short',day:'numeric'});}
+  function dt(ms){return dl(ms)+' '+fmt(ms);}
+  function avg(a){return Math.round(a.reduce(function(x,y){return x+y;},0)/a.length);}
+  var from=new Date();from.setDate(from.getDate()-(n-1));
+  var L=['MOM’S CARE SUMMARY FOR A DOCTOR OR HOSPITAL','Patient name: ____________________   Date of birth: ____________','Period: '+dl(from.getTime())+' to '+dl(Date.now())+' ('+n+' days). Made '+dt(Date.now())+'.','Taken from the family care log that her caregivers fill in. It only shows what was written down. Anything not logged is unknown.',''];
+  /* blood pressure */
+  var bps=ev.filter(function(e){return e.kind==='bp';});
+  L.push('BLOOD PRESSURE AND HEART RATE');
+  if(!bps.length)L.push('No readings logged in this period.');
+  else{
+    var tops=bps.map(function(e){return +e.top;}),bots=bps.map(function(e){return +e.bottom;});
+    var hi=bps.slice().sort(function(a,b){return b.top-a.top;})[0],lo=bps.slice().sort(function(a,b){return a.top-b.top;})[0];
+    var high=bps.filter(function(e){return +e.top>=160;});
+    L.push(bps.length+' readings. Average '+avg(tops)+' over '+avg(bots)+'.');
+    L.push('Highest top number: '+hi.top+' over '+hi.bottom+' ('+dt(hi.ts)+'). Lowest top number: '+lo.top+' over '+lo.bottom+' ('+dt(lo.ts)+').');
+    L.push('Readings with the top number 160 or higher: '+high.length+'.');
+    var pl=bps.filter(function(e){return e.pulse;});
+    if(pl.length){var pv=pl.map(function(e){return +e.pulse;});L.push('Heart rate ('+pl.length+' readings): average '+avg(pv)+', highest '+Math.max.apply(null,pv)+', lowest '+Math.min.apply(null,pv)+'.');}
+    else L.push('No heart rates logged in this period.');
+    L.push('');
+    bps.forEach(function(e){L.push(dt(e.ts)+'  '+e.top+' over '+e.bottom+(e.pulse?',  heart rate '+e.pulse:'')+(+e.top>=160?'   ** HIGH **':''));});
+  }
+  L.push('');
+  /* medicines on the list */
+  L.push('MEDICINES AND SUPPLEMENTS IN THE LOG');
+  L.push('This list came from her husband (Dad) on Oct 14. Her doctor has NOT confirmed it. Some items are supplements.');
+  L=L.concat(medsBody());
+  L.push('');
+  /* doses */
+  L.push('MEDICINES GIVEN, HELD OR MISSED');
+  L.push('Days with a medicine entry (out of '+n+'): Morning '+Object.keys(dayWith.morning).length+', Evening '+Object.keys(dayWith.evening).length+', Bedtime '+Object.keys(dayWith.bedtime).length+'.');
+  var g=0,lt=0,nt=0,lines=[],laterGiven={};
+  ev.forEach(function(e){if(e.kind==='heldGiven')laterGiven[e.ref]=e.ts;});
+  ev.forEach(function(e){if(e.kind!=='slot')return;(e.items||[]).forEach(function(it){
+    if(it.mark==='given')g++;
+    else if(it.mark==='later'){lt++;var gt=laterGiven[e.id+'|'+it.id];lines.push(dt(e.ts)+' '+e.slotLabel+': '+it.name+' held for later, '+(gt?'given later at '+dt(gt):'not recorded as given'));}
+    else{nt++;lines.push(dt(e.ts)+' '+e.slotLabel+': '+it.name+' NOT given ('+(it.reason||'no reason')+')');}
+  });});
+  L.push('Marked given: '+g+'. Held for later: '+lt+'. Not given: '+nt+'.');
+  if(lines.length){L.push('Not given or held:');lines.forEach(function(x){L.push('  '+x);});}
+  L.push('');
+  /* as needed */
+  L.push('GIVEN ONLY WHEN NEEDED');
+  var prn=ev.filter(function(e){return e.kind==='prn';});
+  if(!prn.length)L.push('None logged in this period.');
+  else{var by={},ord=[];prn.forEach(function(e){var k=e.name;if(!by[k]){by[k]=[];ord.push(k);}by[k].push(dt(e.ts));});
+    ord.forEach(function(k){L.push(k+': '+by[k].length+(by[k].length===1?' time':' times')+' — '+by[k].join('; '));});}
+  L.push('');
+  /* meals */
+  L.push('MEALS');
+  var ml=ev.filter(function(e){return e.kind==='meal';});
+  if(!ml.length)L.push('None logged in this period.');
+  else{
+    var c={};HOW.forEach(function(h){c[h]=0;});ml.forEach(function(e){if(c[e.how]!=null)c[e.how]++;});
+    L.push(ml.length+' meals logged. How much she ate: '+HOW.map(function(h){return h+' '+c[h];}).join(', ')+'.');
+    var show=n<=7?ml:ml.filter(function(e){return e.how==='Half'||e.how==='A little'||e.how==='None';});
+    L.push(n<=7?'All meals:':'Meals where she ate half or less:');
+    if(!show.length)L.push('  None.');
+    show.forEach(function(e){L.push('  '+dt(e.ts)+' '+e.meal+': ate '+String(e.how).toLowerCase()+'. '+e.what);});
+  }
+  return L.join('\n');
+}
+function vReport(){
+  var h='<button type="button" class="back noprint" data-act="go" data-v="home">Back</button><h1 class="noprint" style="font-size:28px">Doctor report</h1>';
+  h+='<p class="status noprint" style="font-size:18px">For appointments or the hospital. Pick how far back to look.</p>';
+  h+='<div class="how noprint">'+[3,7,30,90].map(function(x){return '<button type="button" class="'+(S.repDays===x?'on':'')+'" data-act="repRange" data-v="'+x+'" aria-pressed="'+(S.repDays===x)+'">'+x+' days</button>';}).join('')+'</div>';
+  if(S.repErr)h+='<div class="bad noprint">'+esc(S.repErr)+'</div>';
+  if(S.repLoading)return h+'<div class="note noprint">Loading the report…</div>';
+  if(!S.repDays)return h;
+  var t=reportText(S.repDays);
+  h+='<div class="rep">'+esc(t)+'</div>';
+  h+='<button type="button" class="save noprint" style="background:var(--blue)" data-act="copyRep">'+(S.repCopied==='ok'?'Copied':'Copy the report')+'</button>';
+  h+='<button type="button" class="save noprint" style="background:var(--ink)" data-act="printRep">Print</button>';
+  if(S.repCopied==='fail')h+='<textarea class="noprint" readonly style="min-height:200px">'+esc(t)+'</textarea><p class="status noprint">Press and hold the text above to copy it.</p>';
+  return h;
 }
 function loadPast(){
   if(!S.pin||S.pastLoading)return;
@@ -429,7 +589,10 @@ document.addEventListener('click',function(ev){
     var tp=+String(S.top).trim(),bt=+String(S.bottom).trim();
     if(!String(S.top).trim()||!String(S.bottom).trim()){S.err='Type both numbers, then tap Save.';render();return;}
     if(isNaN(tp)||isNaN(bt)||tp<60||tp>260||bt<30||bt>160||bt>=tp){S.err='Those numbers look wrong. Check them and type them again.';render();return;}
-    save({kind:'bp',top:tp,bottom:bt,ts:tsFrom(S.time)});return;
+    var pl=String(S.pulse).trim(),pn=pl?+pl:null;
+    if(pl&&(isNaN(pn)||pn<30||pn>220)){S.err='That heart rate looks wrong. Check it and type it again, or leave it blank.';render();return;}
+    var be={kind:'bp',top:tp,bottom:bt,ts:tsFrom(S.time)};if(pn)be.pulse=pn;
+    save(be);return;
   }
   if(a==='pickMeal'){S.meal=v;S.how='';S.what='';S.err='';S.time='';S.screen='mealHow';render();window.scrollTo(0,0);return;}
   if(a==='how'){S.how=v;S.err='';render();return;}
@@ -439,6 +602,20 @@ document.addEventListener('click',function(ev){
     if(!S.how){S.err='Tap how much she ate.';render();return;}
     save({kind:'meal',meal:S.meal,how:S.how,what:w,ts:tsFrom(S.time)});return;
   }
+  if(a==='repRange'){loadReport(+v);return;}
+  if(a==='copyRep'){
+    var rt=reportText(S.repDays);
+    var rf=function(){S.repCopied='fail';render();};
+    try{navigator.clipboard.writeText(rt).then(function(){S.repCopied='ok';render();},rf);}catch(e){rf();}
+    return;
+  }
+  if(a==='copyMeds'){
+    var mt=medsText();
+    var mf=function(){S.medsCopied='fail';render();};
+    try{navigator.clipboard.writeText(mt).then(function(){S.medsCopied='ok';render();},mf);}catch(e){mf();}
+    return;
+  }
+  if(a==='printRep'){window.print();return;}
   if(a==='undo'){undo();return;}
   if(a==='rm'){
     if(S.rmArm!==id){S.rmArm=id;render();return;}
