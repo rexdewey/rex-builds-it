@@ -41,6 +41,8 @@ h1{margin:0;font-size:32px;line-height:1.15;font-weight:800}
 .med.miss{border:4px solid var(--red);background:var(--redbg)}
 .med .nm{font-size:25px;font-weight:800;line-height:1.15}
 .med .amt{font-size:20px;font-weight:600;color:var(--ink)}
+.med .cyc{font-size:21px;font-weight:800;color:var(--blue)}
+.med .cyc.off{color:var(--red)}
 .med .st{font-size:18px;color:var(--muted)}
 .three{display:flex;gap:10px}
 .mk{flex:1;height:64px;border-radius:14px;font-size:21px;font-weight:800;border:3px solid var(--ink);background:#fff;padding:0}
@@ -129,10 +131,19 @@ function hhmm(ms){var d=ms?new Date(ms):new Date();return pad(d.getHours())+':'+
 function fmt(ms){return new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
 function tsFrom(v){var p=(v||'').split(':'),d=new Date();if(p.length<2||isNaN(+p[0]))return Date.now();d.setHours(+p[0],+p[1],0,0);if(d.getTime()>Date.now()+60000)return Date.now();return d.getTime();}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+/* 0 = first day on. Negative before the start date. */
+function cycleIndex(m){
+  var p=m.cycle.start.split('-'),s=new Date(+p[0],+p[1]-1,+p[2]),now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var diff=Math.round((t-s)/864e5);return diff<0?-1:diff%(m.cycle.on+m.cycle.off);
+}
+function cycleLabel(m){
+  var i=cycleIndex(m);if(i<0)return '';
+  return i<m.cycle.on?'Day '+(i+1)+' on (of '+m.cycle.on+')':'Day '+(i-m.cycle.on+1)+' off (of '+m.cycle.off+')';
+}
 function dueToday(m){
   var now=new Date();
   if(m.weekdays){var w=now.getDay();if(w===0||w===6)return false;}
-  if(m.cycle){var p=m.cycle.start.split('-'),s=new Date(+p[0],+p[1]-1,+p[2]),t=new Date(now.getFullYear(),now.getMonth(),now.getDate());var diff=Math.round((t-s)/864e5);if(diff<0)return false;return diff%(m.cycle.on+m.cycle.off)<m.cycle.on;}
+  if(m.cycle){var i=cycleIndex(m);return i>=0&&i<m.cycle.on;}
   return true;
 }
 function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
@@ -290,15 +301,21 @@ function vMedList(){
   var s=slotObj(),items=slotItems(),d=slotDone(S.slot);
   var h='<button type="button" class="back" data-act="go" data-v="medSlots">Back</button><h1 style="font-size:28px">'+esc(s.label)+' medicines</h1>';
   if(d)h+='<div class="bad">Already logged today at '+esc(fmt(d.ts))+' by '+esc(d.by)+'. Only save again if that was a mistake.</div>';
-  var off=s.meds.filter(function(m){return !dueToday(m);});
+  var off=s.meds.filter(function(m){return !dueToday(m)&&!m.cycle;});
   if(off.length)h+='<div class="note">Not today (off day): '+esc(off.map(function(m){return m.name;}).join(', '))+'</div>';
   var unmarked=items.filter(function(it){return !S.marks[it.id];}).length,showErr=!!S.err&&unmarked>0;
   if(showErr)h+='<div class="bad">'+unmarked+(unmarked===1?' medicine is':' medicines are')+' not marked yet. Mark the red ones, then tap Save.</div>';
-  items.forEach(function(it){
+  s.meds.forEach(function(it){
+    var day=it.cycle?cycleLabel(it):'';
+    if(!dueToday(it)){
+      /* A cycle medicine keeps its place in the list on off days, with no buttons. */
+      if(it.cycle)h+='<div class="med" style="background:#F1F5F9"><div class="nm">'+esc(it.name)+'</div><div class="cyc off">'+esc(day||'Not started yet')+' — do not give today</div></div>';
+      return;
+    }
     var m=S.marks[it.id];
     var st=m==='given'?'Given':m==='later'?'Will give later':m==='not'?'Not given: '+(S.reasons[it.id]||''):'Not marked yet';
     function b(kind,label,col){var on=m===kind;return '<button type="button" class="mk" style="'+(on?'background:'+col+';border-color:'+col+';color:#fff':'')+'" data-act="mark" data-id="'+it.id+'" data-v="'+kind+'" aria-pressed="'+on+'">'+label+'</button>';}
-    h+='<div class="med'+(showErr&&!m?' miss':'')+'"><div class="nm">'+esc(it.name)+'</div><div class="amt">'+esc(it.amt)+'</div><div class="st">'+esc(st)+'</div><div class="three">'+b('given','Given','var(--green)')+b('later','Later','var(--amber)')+b('not','Not given','var(--red)')+'</div></div>';
+    h+='<div class="med'+(showErr&&!m?' miss':'')+'"><div class="nm">'+esc(it.name)+'</div><div class="amt">'+esc(it.amt)+'</div>'+(day?'<div class="cyc">'+esc(day)+'</div>':'')+'<div class="st">'+esc(st)+'</div><div class="three">'+b('given','Given','var(--green)')+b('later','Later','var(--amber)')+b('not','Not given','var(--red)')+'</div></div>';
   });
   h+='<button type="button" class="back" data-act="allGiven">Mark all not-yet-marked as Given</button>';
   h+='<label class="f" for="t-med">Time given</label><input id="t-med" class="tm" type="time" value="'+esc(S.time||hhmm())+'" data-in="time">';
