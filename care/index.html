@@ -86,7 +86,7 @@ var SLOTS=[
   {id:'psi',name:'Psilocybin',amt:'0.03 g',cycle:{start:'2026-10-11',on:3,off:2}},
   {id:'lion',name:'Lion’s Mane',amt:'Heaping teaspoon',weekdays:true},
   {id:'crea',name:'Creatine',amt:'1 small scoop in hot chocolate or cereal'},
-  {id:'trel',name:'Trelegy Ellipta inhaler',amt:'1 puff (rinse mouth with water after, spit it out)'},
+  {id:'trel',name:'Trelegy Ellipta inhaler',amt:'100 mcg, 1 puff (rinse mouth with water after, spit it out)'},
   {id:'d3',name:'Vitamin D3 1,000 IU',amt:'1'},
   {id:'macu1',name:'Macu Health',amt:'2'},
   {id:'osteo',name:'Osteo Bi-Flex',amt:'1'},
@@ -287,7 +287,6 @@ function vPast(){
 }
 function vMedSlots(){
   var h='<button type="button" class="back" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Which medicines?</h1>';
-  h+='<div class="note">List from Dad, Oct 14. Not yet checked with her doctor.</div>';
   SLOTS.forEach(function(s){
     var d=slotDone(s.id);
     h+='<button type="button" class="big" style="background:'+(d?'#64748B':'var(--blue)')+';min-height:100px;font-size:30px" data-act="pickSlot" data-v="'+s.id+'">'+esc(s.label)+(d?'<small>Already logged at '+esc(fmt(d.ts))+' by '+esc(d.by)+'</small>':'')+'</button>';
@@ -434,7 +433,7 @@ function medsBody(){
   return L;
 }
 function medsText(){
-  var L=['MOM’S MEDICINES AND SUPPLEMENTS','Patient name: ____________________   Date of birth: ____________','This list came from her husband (Dad) on Oct 14. Her doctor has NOT confirmed it. Some items are supplements. Printed '+new Date().toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+'.',''];
+  var L=['MOM’S MEDICINES AND SUPPLEMENTS','Patient name: ____________________   Date of birth: ____________','This list came from her husband (Dad) on Oct 14. Some items are supplements. Printed '+new Date().toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+'.',''];
   return L.concat(medsBody()).join('\n');
 }
 function medRowHtml(r){
@@ -444,7 +443,6 @@ function vMeds(){
   var rows=medRows();
   var h='<button type="button" class="back noprint" data-act="go" data-v="home">Back</button><h1 style="font-size:28px">Mom’s medicines</h1>';
   h+='<div class="status" style="font-size:18px;margin:0">Patient name: ____________________<br>Date of birth: ____________</div>';
-  h+='<div class="note">List from Dad, Oct 14. Her doctor has not confirmed it yet. Some items are supplements.</div>';
   h+='<h2 style="font-size:24px;margin:8px 0 0">On a schedule</h2>';
   rows.filter(function(r){return !r.prn;}).forEach(function(r){h+=medRowHtml(r);});
   h+='<h2 style="font-size:24px;margin:14px 0 0">Only when needed</h2>';
@@ -502,7 +500,7 @@ function reportText(n){
   L.push('');
   /* medicines on the list */
   L.push('MEDICINES AND SUPPLEMENTS IN THE LOG');
-  L.push('This list came from her husband (Dad) on Oct 14. Her doctor has NOT confirmed it. Some items are supplements.');
+  L.push('This list came from her husband (Dad) on Oct 14. Some items are supplements.');
   L=L.concat(medsBody());
   L.push('');
   /* doses */
