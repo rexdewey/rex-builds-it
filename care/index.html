@@ -179,7 +179,7 @@ function live(){return todayAll().filter(function(e){return !e.undone;});}
 function slotDone(slotId){return live().filter(function(e){return e.kind==='slot'&&e.slot===slotId;}).sort(function(a,b){return b.ts-a.ts;})[0]||null;}
 /* Pills held for later stay on the list for 24 hours, so one held at 11 pm still shows after midnight. */
 function heldList(){
-  var recent=ALL.filter(function(e){return !e.undone&&e.at>Date.now()-864e5;});
+  var recent=ALL.filter(function(e){return !e.undone&&e.day===dkey();});   /* clears at midnight */
   var given={};recent.forEach(function(e){if(e.kind==='heldGiven')given[e.ref]=1;});
   var out=[];
   recent.forEach(function(e){if(e.kind!=='slot')return;(e.items||[]).forEach(function(it){var k=e.id+'|'+it.id;if(it.mark==='later'&&!given[k])out.push({ref:k,name:it.name,amt:it.amt,since:e.ts,slot:e.slotLabel});});});
